@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Swords, Trash2, TriangleAlert, UserX } from 'lucide-react';
+import { ShieldCheck, Swords, Trash2, TriangleAlert, UserX } from 'lucide-react';
 import { api } from '../api.js';
-import { Avatar, Button, Field, MemberPicker, Modal, Select, Tile, useAction, useToast } from '../components/ui.jsx';
+import { Avatar, Button, Empty, Field, MemberPicker, Modal, Select, Tile, useAction, useToast } from '../components/ui.jsx';
 import { textChannels } from './options.js';
 
 const fmt = (iso) => new Date(iso).toLocaleDateString('ru-RU', { dateStyle: 'short' });
@@ -24,7 +24,7 @@ function IssueWarn({ gid, setData }) {
     setData(r.state);
     const parts = [`${member.name}: варн ${r.result.count}/3`];
     if (r.result.banned) parts.push('DS BANNED');
-    toast(parts.join(', '), r.result.problems.length ? 'error' : 'ok');
+    toast(parts.join(', '));
     if (r.result.problems.length) toast(r.result.problems[0], 'error');
     setMember(null);
     setReason('');
@@ -75,7 +75,9 @@ function WarnList({ gid, data, setData }) {
   return (
     <Tile span="s7" icon={UserX} title={`Предупреждения (${data.warns.length})`}>
       {data.warns.length === 0 ? (
-        <p className="faint">Ни у кого нет предупреждений.</p>
+        <Empty icon={ShieldCheck} title="Предупреждений нет">
+          Выданные варны появятся здесь с причиной и тем, кто выдал.
+        </Empty>
       ) : (
         <div className="stack">
           {data.warns.map((w) => (
@@ -142,7 +144,9 @@ function Clans({ gid, data, setData }) {
 
       <Tile span="s7" icon={Swords} title={`Кланы (${data.clans.list.length})`}>
         {data.clans.list.length === 0 ? (
-          <p className="faint">Кланов пока нет.</p>
+          <Empty icon={Swords} title="Кланов пока нет">
+            Когда игрок подаст заявку и её одобрят, клан появится здесь.
+          </Empty>
         ) : (
           <div className="list">
             {data.clans.list.map((c) => (

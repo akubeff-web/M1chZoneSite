@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Archive, History, Send, Ticket, Trash2 } from 'lucide-react';
+import { Archive, History, Info, MessageSquare, Send, Ticket, Trash2 } from 'lucide-react';
 import { api } from '../api.js';
-import { Button, Field, Modal, Select, Tile, useAction, useDraft, useToast } from '../components/ui.jsx';
+import { Button, Empty, Field, Modal, Select, Tile, useAction, useDraft, useToast } from '../components/ui.jsx';
 import { categories, channelName, roleOptions, textChannels } from './options.js';
 
 const fmt = (iso) => new Date(iso).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' });
@@ -46,7 +46,7 @@ function PurgeModal({ gid, data, onClose, setData }) {
   const purge = async () => {
     const r = await run(() => api.post(`/guilds/${gid}/purge`, { channelId, confirm }));
     if (r) {
-      toast(`Канал очищен. Бэкап ${r.backupId}`);
+      toast('Канал очищен, история сохранена в бэкап');
       setData(await api.get(`/guilds/${gid}`));
       onClose();
     }
@@ -87,11 +87,14 @@ function BackupList({ data, onRestore }) {
   return (
     <Tile span="s7 r2" icon={Archive} title={`Бэкапы (${backups.length})`}>
       {backups.length === 0 ? (
-        <p className="faint">Бэкапов нет. Они создаются автоматически перед каждой чисткой и при закрытии тикета.</p>
+        <Empty icon={Archive} title="Бэкапов пока нет">
+          Они появятся сами перед каждой чисткой и при закрытии тикета. Можно сделать и вручную справа.
+        </Empty>
       ) : (
         <div className="list">
           {backups.map((b) => (
             <div className="list-item" key={b.id}>
+              <span className="module-ico"><MessageSquare className="icon" size={16} /></span>
               <div className="grow">
                 <div className="ellipsis"># {b.channelName}</div>
                 <span className="faint">
@@ -122,6 +125,7 @@ function CreateBackup({ gid, data, setData }) {
 
   return (
     <Tile span="s5" icon={Archive} title="Бэкап без чистки">
+      <p className="muted">Копия сообщений канала. Сам канал не трогается.</p>
       <Select label="Канал" value={channelId} onChange={setChannelId} options={textChannels(data)} />
       <div className="tile-foot">
         <Button variant="primary" size="sm" busy={busy} disabled={!channelId} onClick={create}>
@@ -145,8 +149,8 @@ function Tickets({ gid, data, setData }) {
   const send = () =>
     runSend(() => api.post(`/guilds/${gid}/tickets/panel`, { channelId: panelChannel }), 'Панель тикетов отправлена');
 
-  return (
-    <Tile span="s12" icon={Ticket} title="Тикеты" onSave={save} dirty={dirty} saving={saving}>
+  const settings = (
+    <Tile span="s7" icon={Ticket} title="Настройки" onSave={save} dirty={dirty} saving={saving}>
       <div className="row wrap" style={{ alignItems: 'flex-start' }}>
         <div style={{ flex: '1 1 240px' }}>
           <Select
@@ -167,16 +171,45 @@ function Tickets({ gid, data, setData }) {
           />
         </div>
       </div>
-      <div className="row wrap" style={{ alignItems: 'flex-end' }}>
-        <div style={{ flex: '1 1 240px' }}>
-          <Select label="Отправить панель с кнопкой в канал" value={panelChannel} onChange={setPanelChannel} options={textChannels(data)} />
+      <div className="hint">
+        <Info className="icon" size={16} />
+        <span>Закрытый тикет сохраняется в скрытый бэкап, затем канал удаляется.</span>
+      </div>
+    </Tile>
+  );
+
+  const panel = (
+    <Tile span="s5" icon={Send} title="Панель с кнопкой">
+      <div className="wpreview">
+        <span className="msg-ava">
+          <img src="/logo.webp" alt="" width="34" height="34" />
+        </span>
+        <div style={{ minWidth: 0 }}>
+          <div className="msg-name">
+            M1ch zone <span className="bot">БОТ</span>
+          </div>
+          <div className="embed" style={{ '--c': '#4e5058' }}>
+            <b>Нужна помощь?</b>
+            <p>Нажми кнопку, бот откроет отдельный канал.</p>
+            <span className="dbtn"><Ticket className="icon" size={13} />Создать тикет</span>
+          </div>
         </div>
-        <Button icon={Send} busy={sending} disabled={!panelChannel} onClick={send}>
+      </div>
+      <Select label="Куда отправить" value={panelChannel} onChange={setPanelChannel} options={textChannels(data)} />
+      {dirty && <p className="faint">Сначала сохрани настройки слева, иначе тикеты откроются по старым.</p>}
+      <div className="tile-foot">
+        <Button variant="primary" size="sm" icon={Send} busy={sending} disabled={!panelChannel || dirty} onClick={send}>
           Отправить панель
         </Button>
       </div>
-      <p className="faint">Закрытый тикет сохраняется в скрытый бэкап, затем канал удаляется. Сохрани настройки до отправки панели.</p>
     </Tile>
+  );
+
+  return (
+    <>
+      {settings}
+      {panel}
+    </>
   );
 }
 
@@ -205,11 +238,18 @@ export default function Backups({ gid, data, setData }) {
             <p className="muted">Создание бэкапов, восстановление и чистка каналов доступны владельцу, тому, кто добавил бота, и тем, у кого полный доступ.</p>
           </Tile>
         )}
-        <Tickets gid={gid} data={data} setData={setData} />
       </div>
 
       {restoring && <RestoreModal gid={gid} data={data} backup={restoring} onClose={() => setRestoring(null)} />}
       {purging && <PurgeModal gid={gid} data={data} setData={setData} onClose={() => setPurging(false)} />}
     </>
+  );
+}
+
+export function TicketsSection({ gid, data, setData }) {
+  return (
+    <div className="bento">
+      <Tickets gid={gid} data={data} setData={setData} />
+    </div>
   );
 }

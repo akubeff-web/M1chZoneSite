@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { FileText, ShieldCheck, UserPlus, X } from 'lucide-react';
+import { FileText, Info, ShieldCheck, UserPlus, X } from 'lucide-react';
 import { api } from '../api.js';
 import { Field, Select, Tile, Toggle, useAction, useDraft } from '../components/ui.jsx';
+import { channelName } from './options.js';
 import { roleOptions, textChannels } from './options.js';
 
 const RULES = [
@@ -29,10 +30,20 @@ function Automod({ gid, data, setData }) {
   };
 
   return (
-    <Tile span="s7" icon={ShieldCheck} title="Автомодерация" onSave={save} dirty={dirty} saving={saving}>
-      {RULES.map(([key, label, hint]) => (
-        <Toggle key={key} label={label} hint={hint} checked={draft[key]} onChange={(v) => patch({ [key]: v })} />
-      ))}
+    <Tile
+      span="s7"
+      icon={ShieldCheck}
+      title="Автомодерация"
+      aside={<span className="faint">{RULES.filter(([k]) => draft[k]).length} из {RULES.length}</span>}
+      onSave={save}
+      dirty={dirty}
+      saving={saving}
+    >
+      <div className="toggles">
+        {RULES.map(([key, label, hint]) => (
+          <Toggle key={key} label={label} hint={hint} checked={draft[key]} onChange={(v) => patch({ [key]: v })} />
+        ))}
+      </div>
       <form onSubmit={addWord}>
         <Field label={`Запрещённые слова (${draft.words.length})`}>
           {(id) => (
@@ -47,6 +58,9 @@ function Automod({ gid, data, setData }) {
           )}
         </Field>
       </form>
+      {!draft.badwords && draft.words.length > 0 && (
+        <p className="faint">Список сохранится, но работать начнёт, когда включишь правило «Запрещённые слова».</p>
+      )}
       {draft.words.length > 0 && (
         <div className="row wrap" style={{ gap: 8 }}>
           {draft.words.map((w) => (
@@ -59,7 +73,10 @@ function Automod({ gid, data, setData }) {
           ))}
         </div>
       )}
-      <p className="faint">Модераторов с правом Manage Messages бот не проверяет.</p>
+      <div className="hint">
+        <Info className="icon" size={16} />
+        <span>Сообщения модераторов с правом Manage Messages бот не проверяет.</span>
+      </div>
     </Tile>
   );
 }
@@ -82,8 +99,48 @@ function Logs({ gid, data, setData }) {
         options={textChannels(data)}
         placeholder="Выключены"
       />
-      <p className="faint">Удаления и правки сообщений, входы и выходы, смена ролей, срабатывания автомода.</p>
+      <div className="stack tight">
+        <span className="label">Что попадёт в канал</span>
+        <div className="row wrap" style={{ gap: 6 }}>
+          {['удаления сообщений', 'правки', 'входы и выходы', 'смена ролей', 'автомод'].map((t) => (
+            <span className="chip" key={t}>{t}</span>
+          ))}
+        </div>
+      </div>
+      {!draft.channelId && <p className="faint">Сейчас логи выключены. Выбери канал, который видят только модераторы.</p>}
     </Tile>
+  );
+}
+
+function fill(text, data) {
+  return text
+    .replaceAll('{server}', data.guild.name)
+    .replaceAll('{count}', String(data.guild.memberCount + 1));
+}
+
+function WelcomePreview({ text, data }) {
+  const parts = fill(text || '', data).split('{user}');
+  return (
+    <div className="wpreview">
+      <span className="msg-ava">
+        <img src="/logo.webp" alt="" width="34" height="34" />
+      </span>
+      <div style={{ minWidth: 0 }}>
+        <div className="msg-name">
+          M1ch zone <span className="bot">БОТ</span> <small>сейчас</small>
+        </div>
+        <p>
+          {text
+            ? parts.map((p, i) => (
+                <span key={i}>
+                  {i > 0 && <span className="mention">@новичок</span>}
+                  {p}
+                </span>
+              ))
+            : <span className="faint">Текст пустой</span>}
+        </p>
+      </div>
+    </div>
   );
 }
 
@@ -97,7 +154,7 @@ function Welcome({ gid, data, setData }) {
   };
 
   return (
-    <Tile span="s12" icon={UserPlus} title="Приветствие и авто-роль" onSave={save} dirty={dirty} saving={saving}>
+    <Tile span="s12" icon={UserPlus} title="Сообщение и роль" onSave={save} dirty={dirty} saving={saving}>
       <div className="row wrap" style={{ alignItems: 'flex-start' }}>
         <div style={{ flex: '1 1 240px' }}>
           <Select
@@ -129,10 +186,32 @@ function Welcome({ gid, data, setData }) {
           />
         )}
       </Field>
-      <p className="faint">
-        Подстановки: <span className="mono">{'{user}'}</span> <span className="mono">{'{server}'}</span>{' '}
-        <span className="mono">{'{count}'}</span>
-      </p>
+      <div className="row wrap" style={{ gap: 6 }}>
+        <span className="faint">Нажми, чтобы вставить:</span>
+        {[
+          ['{user}', 'упоминание'],
+          ['{server}', 'название сервера'],
+          ['{count}', 'номер участника'],
+        ].map(([k, t]) => (
+          <button
+            type="button"
+            className="chip"
+            key={k}
+            style={{ cursor: 'pointer' }}
+            title={t}
+            onClick={() => patch({ message: `${draft.message}${draft.message.endsWith(' ') || !draft.message ? '' : ' '}${k}`.slice(0, 500) })}
+          >
+            <span className="mono">{k}</span>
+            <span className="faint">{t}</span>
+          </button>
+        ))}
+      </div>
+      <div className="stack tight">
+        <span className="label">
+          Так это увидят в {draft.channelId ? `# ${channelName(data, draft.channelId) ?? 'канале'}` : 'канале (сейчас не отправляется)'}
+        </span>
+        <WelcomePreview text={draft.message} data={data} />
+      </div>
     </Tile>
   );
 }
@@ -142,6 +221,13 @@ export default function Moderation(props) {
     <div className="bento">
       <Automod {...props} />
       <Logs {...props} />
+    </div>
+  );
+}
+
+export function WelcomeSection(props) {
+  return (
+    <div className="bento">
       <Welcome {...props} />
     </div>
   );

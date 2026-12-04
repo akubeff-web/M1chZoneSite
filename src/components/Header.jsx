@@ -49,7 +49,7 @@ export default function Header({ user, onLogout }) {
   return (
     <header className="header" data-scrolled={scrolled}>
       <div className="header-inner">
-        <a className="brand" href="/#/">
+        <a className="brand" href="/#/" aria-label="M1ch zone, на главную">
           {logoOk ? (
             <img className="brand-logo" src="/logo.webp" alt="" onError={() => setLogoOk(false)} />
           ) : (
@@ -66,10 +66,10 @@ export default function Header({ user, onLogout }) {
         />
         {user && (
           <>
-            <Avatar src={user.avatar} name={user.name} size={32} />
-            <span className="muted" style={{ maxWidth: 140 }}>
-              <span className="ellipsis" style={{ display: 'block' }}>{user.name}</span>
-            </span>
+            <a className="userchip" href="#/" title="Мой профиль">
+              <Avatar src={user.avatar} name={user.name} size={28} />
+              <span className="ellipsis">{user.name}</span>
+            </a>
             <Button variant="ghost" icon={LogOut} aria-label="Выйти" onClick={onLogout} />
           </>
         )}

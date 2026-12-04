@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Lock, Plus, X } from 'lucide-react';
 import { api } from '../api.js';
-import { Avatar, Button, MemberPicker, Select, Switch, Tile, useAction } from '../components/ui.jsx';
+import { Avatar, Button, Empty, MemberPicker, Select, Switch, Tile, useAction } from '../components/ui.jsx';
 import { roleOptions } from './options.js';
 
 function SecretTile({ gid, data, entry, setData }) {
@@ -37,7 +37,7 @@ function SecretTile({ gid, data, entry, setData }) {
       <div className="stack tight">
         <span className="label">Доступ ({entry.allowed.length})</span>
         {entry.allowed.length === 0 ? (
-          <p className="faint">Никого. Канал виден только администраторам.</p>
+          <p className="faint">Пока никого: канал видят только администраторы.</p>
         ) : (
           <div className="row wrap" style={{ gap: 8 }}>
             {entry.allowed.map((a) => (
@@ -81,29 +81,28 @@ export default function Secret({ gid, data, setData }) {
       if (next) setData(next);
     };
     return (
-      <div className="bento">
-        <Tile icon={Lock} title="Секретные войсы">
-          <p className="muted">
-            Шесть голосовых каналов, которые не видит никто, кроме админов и тех, кому ты дашь доступ. Каждый можно
-            выключить и включить обратно.
-          </p>
-          {data.isAdmin ? (
-            <div className="tile-foot">
-              <Button variant="primary" icon={Lock} busy={busy} onClick={create}>
-                Создать 6 секретных войсов
-              </Button>
-            </div>
+      <Empty
+        icon={Lock}
+        title="Секретных войсов ещё нет"
+        action={
+          data.isAdmin ? (
+            <Button variant="primary" icon={Lock} busy={busy} onClick={create}>
+              Создать 6 секретных войсов
+            </Button>
           ) : (
-            <p className="faint">Создать их может тот, у кого полный доступ.</p>
-          )}
-        </Tile>
-      </div>
+            <span className="faint">Создать их может тот, у кого полный доступ.</span>
+          )
+        }
+      >
+        Шесть голосовых каналов, которые не видит никто, кроме админов и тех, кому ты дашь доступ. Каждый можно
+        выключить и включить обратно.
+      </Empty>
     );
   }
 
   return (
     <div className="bento">
-      <Tile span="s12">
+      <Tile span="s12" className="hintile">
         <p className="muted">
           Никто не видит эти каналы и тех, кто в них сидит, кроме выбранных людей. Участники с правом Administrator
           видят все каналы всегда: Discord не даёт скрыть от них. Выключенный секрет закрыт для всех, а при выключении

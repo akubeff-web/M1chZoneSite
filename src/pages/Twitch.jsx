@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Hash, Plus, Radio, Trash2 } from 'lucide-react';
+import { ExternalLink, Hash, Info, Plus, Radio, Trash2, TriangleAlert } from 'lucide-react';
 import { api } from '../api.js';
-import { Button, Field, Select, Tile, useAction, useDraft } from '../components/ui.jsx';
+import { Avatar, Button, Empty, Field, Select, Tile, useAction, useDraft } from '../components/ui.jsx';
 import { textChannels } from './options.js';
 
 export default function Twitch({ gid, data, setData }) {
@@ -11,6 +11,7 @@ export default function Twitch({ gid, data, setData }) {
   const [removing, runRemove] = useAction();
   const { draft, patch, dirty } = useDraft({ channelId: twitch.channelId });
   const [login, setLogin] = useState('');
+  const live = twitch.streamers.filter((s) => s.live).length;
 
   const saveChannel = async () => {
     const next = await run(() => api.put(`/guilds/${gid}/twitch`, draft), 'Канал сохранён');
@@ -41,13 +42,37 @@ export default function Twitch({ gid, data, setData }) {
           options={textChannels(data)}
         />
         <p className="faint">Бот проверяет трансляции раз в минуту и пишет сюда, когда стример выходит в эфир.</p>
+        {!twitch.channelId && twitch.streamers.length > 0 && (
+          <div className="notice">
+            <TriangleAlert className="icon" size={18} />
+            <span>Стримеры добавлены, но канал не выбран: анонсы никуда не уходят.</span>
+          </div>
+        )}
       </Tile>
 
-      <Tile span="s7" icon={Radio} title={`Стримеры (${twitch.streamers.length})`}>
-        {!twitch.enabled && (
-          <div className="notice">Twitch API не настроен: добавь TWITCH_CLIENT_ID и TWITCH_CLIENT_SECRET в .env и перезапусти бота.</div>
+      <Tile
+        span="s7"
+        icon={Radio}
+        title={`Стримеры (${twitch.streamers.length})`}
+        aside={live > 0 && <span className="badge"><span className="dot ok live" />в эфире: {live}</span>}
+      >
+        {twitch.mode === 'gql' && (
+          <div className="hint">
+            <Info className="icon" size={16} />
+            <span>
+              Работает без ключей, через публичный API сайта Twitch. Twitch может его поменять, поэтому для надёжности
+              добавь TWITCH_CLIENT_ID и TWITCH_CLIENT_SECRET: бот сам переключится на официальный API.
+            </span>
+          </div>
         )}
-        <form className="row" onSubmit={add}>
+        {!twitch.enabled && (
+          <div className="notice">
+            <TriangleAlert className="icon" size={18} />
+            <span>Twitch API не подключён: добавь TWITCH_CLIENT_ID и TWITCH_CLIENT_SECRET в настройки бота и перезапусти его.</span>
+          </div>
+        )}
+        <form className="row" style={{ alignItems: 'flex-end' }} onSubmit={add}>
+          <div className="grow">
           <Field label="Ник или ссылка на Twitch">
             {(id) => (
               <input
@@ -60,31 +85,43 @@ export default function Twitch({ gid, data, setData }) {
               />
             )}
           </Field>
+          </div>
           <Button
             type="submit"
             variant="primary"
             icon={Plus}
             busy={adding}
             disabled={!login.trim() || !twitch.enabled}
-            style={{ alignSelf: 'flex-end' }}
           >
             Добавить
           </Button>
         </form>
 
         {twitch.streamers.length === 0 ? (
-          <p className="faint">Пока никого. Добавь первого стримера.</p>
+          <Empty icon={Radio} title="Список пуст">
+            Впиши ник или вставь ссылку вида twitch.tv/nickname. Анонс придёт, когда стример запустит трансляцию.
+          </Empty>
         ) : (
           <div className="list">
             {twitch.streamers.map((s) => (
               <div className="list-item" key={s.login}>
+                <Avatar name={s.name} size={34} />
                 <div className="grow">
                   <div className="ellipsis">{s.name}</div>
                   <span className="badge">
-                    <span className={`dot ${s.live ? 'ok' : ''}`} />
+                    <span className={`dot ${s.live ? 'ok live' : ''}`} />
                     {s.live ? 'в эфире' : 'не в эфире'}
                   </span>
                 </div>
+                <a
+                  className="btn ghost sm icon-only"
+                  href={`https://twitch.tv/${s.login}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`Открыть ${s.name} на Twitch`}
+                >
+                  <ExternalLink className="icon" size={16} />
+                </a>
                 <Button
                   variant="ghost"
                   size="sm"

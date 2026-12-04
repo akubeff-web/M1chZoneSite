@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
 import {
   Activity,
   Archive,
   ArrowRight,
+  ChevronRight,
+  Lightbulb,
   FileText,
   Hash,
   Radio,
@@ -14,7 +15,7 @@ import {
   Users,
 } from 'lucide-react';
 import { api } from '../api.js';
-import { GuildIcon, Tile } from '../components/ui.jsx';
+import { Button, GuildIcon, Tile, useLoad } from '../components/ui.jsx';
 import { channelName } from './options.js';
 
 const RULES = [
@@ -36,20 +37,6 @@ function fmtUptime(sec) {
   return `${m} мин`;
 }
 
-function useBot() {
-  const [bot, setBot] = useState(null);
-  useEffect(() => {
-    let alive = true;
-    api
-      .get('/bot')
-      .then((b) => alive && setBot(b))
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, []);
-  return bot;
-}
 
 function Kpi({ icon, title, value, sub, to, dot }) {
   return (
@@ -67,7 +54,7 @@ function Kpi({ icon, title, value, sub, to, dot }) {
 }
 
 export default function Overview({ gid, data }) {
-  const bot = useBot();
+  const { data: bot, error: botError, retry: botRetry } = useLoad(() => api.get('/bot'), []);
   const { twitch, automod, backups, logChannel, welcome, tickets, stats } = data;
   const live = twitch.streamers.filter((s) => s.live).length;
   const activeRules = RULES.filter(([k]) => automod[k]).length;
@@ -77,12 +64,13 @@ export default function Overview({ gid, data }) {
     { id: 'twitch', icon: Radio, name: 'Twitch', on: Boolean(twitch.channelId && twitch.streamers.length), hint: twitch.enabled ? `${twitch.streamers.length} стримеров` : 'API не подключён', to: 'twitch' },
     { id: 'automod', icon: ShieldCheck, name: 'Автомодерация', on: activeRules > 0, hint: `${activeRules} из ${RULES.length} правил`, to: 'moderation' },
     { id: 'logs', icon: FileText, name: 'Логи', on: Boolean(logChannel), hint: logName ? `# ${logName}` : 'выключены', to: 'moderation' },
-    { id: 'welcome', icon: UserPlus, name: 'Приветствие', on: Boolean(welcome.channelId), hint: welcome.channelId ? `# ${channelName(data, welcome.channelId) ?? '—'}` : 'не настроено', to: 'moderation' },
-    { id: 'role', icon: Users, name: 'Авто-роль', on: Boolean(welcome.roleId), hint: welcome.roleId ? (data.roles.find((r) => r.id === welcome.roleId)?.name ?? '—') : 'не выдаётся', to: 'moderation' },
-    { id: 'tickets', icon: Ticket, name: 'Тикеты', on: Boolean(tickets.categoryId || tickets.supportRoleId), hint: tickets.categoryId ? 'категория выбрана' : 'не настроены', to: 'backups' },
+    { id: 'welcome', icon: UserPlus, name: 'Приветствие', on: Boolean(welcome.channelId), hint: welcome.channelId ? `# ${channelName(data, welcome.channelId) ?? 'канал удалён'}` : 'не настроено', to: 'welcome' },
+    { id: 'role', icon: Users, name: 'Авто-роль', on: Boolean(welcome.roleId), hint: welcome.roleId ? (data.roles.find((r) => r.id === welcome.roleId)?.name ?? 'роль удалена') : 'не выдаётся', to: 'welcome' },
+    { id: 'tickets', icon: Ticket, name: 'Тикеты', on: Boolean(tickets.categoryId || tickets.supportRoleId), hint: tickets.categoryId ? 'категория выбрана' : 'не настроены', to: 'tickets' },
     { id: 'backups', icon: Archive, name: 'Бэкапы', on: backups.length > 0, hint: `${backups.length} сохранено`, to: 'backups' },
   ];
   const done = modules.filter((m) => m.on).length;
+  const next = modules.find((m) => !m.on);
 
   return (
     <div className="bento">
@@ -109,7 +97,12 @@ export default function Overview({ gid, data }) {
       </Tile>
 
       <Tile span="s5" icon={Activity} title="Бот">
-        {bot ? (
+        {botError ? (
+          <div className="stack tight">
+            <p className="faint">Статус бота не загрузился: {botError}</p>
+            <div><Button size="sm" onClick={botRetry}>Повторить</Button></div>
+          </div>
+        ) : bot ? (
           <>
             <div className="row">
               <img className="gicon" style={{ width: 44, height: 44, borderRadius: 14 }} src={bot.avatar} alt="" />
@@ -129,10 +122,10 @@ export default function Overview({ gid, data }) {
         )}
       </Tile>
 
-      <Kpi icon={Radio} title="Twitch" value={twitch.streamers.length} sub={live ? `в эфире: ${live}` : twitch.enabled ? 'никого в эфире' : 'API не подключён'} to={`#/g/${gid}/twitch`} dot={live ? 'ok' : undefined} />
-      <Kpi icon={ShieldCheck} title="Автомод" value={`${activeRules}/${RULES.length}`} sub={`слов в списке: ${automod.words.length}`} to={`#/g/${gid}/moderation`} dot={activeRules ? 'ok' : 'warn'} />
-      <Kpi icon={FileText} title="Логи" value={logChannel ? 'Вкл' : 'Выкл'} sub={logName ? `# ${logName}` : 'канал не выбран'} to={`#/g/${gid}/moderation`} dot={logChannel ? 'ok' : 'warn'} />
-      <Kpi icon={Archive} title="Бэкапы" value={backups.length} sub={backups[0] ? `последний ${fmtDateTime(backups[0].createdAt)}` : 'пока нет'} to={`#/g/${gid}/backups`} />
+      <Kpi icon={Radio} title="Twitch" value={twitch.streamers.length} sub={live ? `в эфире: ${live}` : twitch.enabled ? 'никого в эфире' : 'API не подключён'} to={`#/admin/twitch`} dot={live ? 'ok' : undefined} />
+      <Kpi icon={ShieldCheck} title="Автомод" value={`${activeRules}/${RULES.length}`} sub={`слов в списке: ${automod.words.length}`} to={`#/admin/moderation`} dot={activeRules ? 'ok' : 'warn'} />
+      <Kpi icon={FileText} title="Логи" value={logChannel ? 'Вкл.' : 'Выкл.'} sub={logName ? `# ${logName}` : 'канал не выбран'} to={`#/admin/moderation`} dot={logChannel ? 'ok' : 'warn'} />
+      <Kpi icon={Archive} title="Бэкапы" value={backups.length} sub={backups[0] ? `последний ${fmtDateTime(backups[0].createdAt)}` : 'пока нет'} to={`#/admin/backups`} />
 
       <Tile span="s7" icon={Hash} title="Модули">
         <div className="row between">
@@ -142,9 +135,16 @@ export default function Overview({ gid, data }) {
         <div className="progress" role="progressbar" aria-valuenow={done} aria-valuemax={modules.length}>
           <i style={{ width: `${(done / modules.length) * 100}%` }} />
         </div>
+        {next && (
+          <a className="hint" href={`#/admin/${next.to}`}>
+            <Lightbulb className="icon" size={16} />
+            <span className="grow">Следующий шаг: {next.name.toLowerCase()}. {next.hint}.</span>
+            <ArrowRight className="icon" size={16} />
+          </a>
+        )}
         <div className="list">
           {modules.map(({ id, icon: Icon, name, on, hint, to }) => (
-            <a className="module" key={id} href={`#/g/${gid}/${to}`}>
+            <a className="module" key={id} href={`#/admin/${to}`}>
               <span className="module-ico"><Icon className="icon" size={18} /></span>
               <div className="grow">
                 <div>{name}</div>
@@ -154,6 +154,7 @@ export default function Overview({ gid, data }) {
                 <span className={`dot ${on ? 'ok' : ''}`} />
                 {on ? 'включено' : 'выключено'}
               </span>
+              <ChevronRight className="icon arrow" size={16} />
             </a>
           ))}
         </div>
@@ -172,17 +173,17 @@ export default function Overview({ gid, data }) {
         </Tile>
         <Tile icon={Terminal} title="Быстрые действия">
           <div className="quick">
-            <a href={`#/g/${gid}/backups`}><Trash2 className="icon" size={18} />Чистка канала</a>
-            <a href={`#/g/${gid}/backups`}><Archive className="icon" size={18} />Бэкап</a>
-            <a href={`#/g/${gid}/backups`}><Ticket className="icon" size={18} />Тикеты</a>
-            <a href={`#/g/${gid}/commands`}><Terminal className="icon" size={18} />Команды</a>
+            <a href={`#/admin/backups`}><Trash2 className="icon" size={18} />Чистка канала</a>
+            <a href={`#/admin/backups`}><Archive className="icon" size={18} />Бэкап</a>
+            <a href={`#/admin/tickets`}><Ticket className="icon" size={18} />Тикеты</a>
+            <a href={`#/admin/commands`}><Terminal className="icon" size={18} />Команды</a>
           </div>
         </Tile>
       </div>
 
       <Tile span="s12" icon={Archive} title="Последние бэкапы">
         {backups.length === 0 ? (
-          <p className="faint">Пока пусто. Бэкап создаётся автоматически перед каждой чисткой.</p>
+          <p className="faint">Пока пусто. Бэкап создаётся сам перед каждой чисткой и при закрытии тикета.</p>
         ) : (
           <div className="timeline">
             {backups.slice(0, 5).map((b) => (

@@ -1,0 +1,180 @@
+/* Пиксельный UI-кит игры. Ассеты: /game/ui/*.png (рисует game-concepts/tools/ui-kit-art.js).
+   --px — целый масштаб пиксель-арта (2 или 3). Срезы 9-slice совпадают с ui-kit-art.js:
+   кнопка 12x12 срез 4, панель 24x24 срез 8, плашка 10x10 срез 4. */
+
+:root { --px: 2; }
+
+.px-btn,
+.px-panel,
+.px-pill,
+.px-avatar,
+.px-coin,
+.px-icon {
+  image-rendering: pixelated;
+  box-sizing: border-box;
+}
+
+/* ---------- кнопка ---------- */
+.px-btn {
+  --btn: url('/game/ui/btn-wood.png');
+  --btn-hover: url('/game/ui/btn-wood-hover.png');
+  --btn-active: url('/game/ui/btn-wood-active.png');
+  --btn-text: #fff3dc;
+  --btn-shadow: #3a2412;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(3px * var(--px));
+  min-height: calc(14px * var(--px));
+  /* 3 пикселя кита снизу заняты бортиком кнопки: текст поднят на 1 px */
+  padding: calc(3px * var(--px)) calc(6px * var(--px)) calc(5px * var(--px));
+  border-style: solid;
+  border-width: calc(4px * var(--px));
+  border-image: var(--btn) 4 fill / calc(4px * var(--px)) / 0 stretch;
+  background: none;
+  color: var(--btn-text);
+  font: inherit;
+  font-family: var(--px-font, inherit);
+  line-height: 1;
+  text-shadow: 0 var(--px) 0 var(--btn-shadow);
+  cursor: pointer;
+  user-select: none;
+}
+.px-btn > .px-icon { margin: calc(-4px * var(--px)) 0; } /* иконка заходит на рамку и не раздувает кнопку */
+.px-btn:hover { border-image-source: var(--btn-hover); }
+.px-btn:active,
+.px-btn.is-pressed {
+  border-image-source: var(--btn-active);
+  /* нажатая кнопка опускается на 2 пикселя кита */
+  padding-top: calc(5px * var(--px));
+  padding-bottom: calc(3px * var(--px));
+}
+.px-btn:focus-visible { outline: var(--px) solid #ffd966; outline-offset: var(--px); }
+.px-btn:disabled,
+.px-btn[aria-disabled='true'] {
+  border-image-source: url('/game/ui/btn-disabled.png');
+  color: #b4b4ae;
+  text-shadow: none;
+  cursor: not-allowed;
+  padding-top: calc(3px * var(--px));
+  padding-bottom: calc(5px * var(--px));
+}
+.px-btn:disabled > .px-icon { filter: grayscale(1) brightness(0.8); }
+
+.px-btn--green {
+  --btn: url('/game/ui/btn-green.png');
+  --btn-hover: url('/game/ui/btn-green-hover.png');
+  --btn-active: url('/game/ui/btn-green-active.png');
+  --btn-text: #ffffff;
+  --btn-shadow: #1d3b12;
+}
+.px-btn--wood { /* значения по умолчанию, класс для явности */ }
+
+/* квадратная кнопка под одну иконку (Назад, Закрыть, Звук) */
+.px-btn--icon {
+  min-width: calc(14px * var(--px));
+  padding-left: calc(1px * var(--px));
+  padding-right: calc(1px * var(--px));
+}
+
+/* ---------- панель ---------- */
+.px-panel {
+  --panel: url('/game/ui/panel-wood.png');
+  border-style: solid;
+  border-width: calc(8px * var(--px));
+  border-image: var(--panel) 8 fill / calc(8px * var(--px)) / 0 repeat;
+  padding: calc(2px * var(--px));
+  color: #f3e9d2;
+}
+.px-panel--stone { --panel: url('/game/ui/panel-stone.png'); color: #e4e6ea; }
+
+/* ---------- плашка ника/валюты ---------- */
+.px-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(3px * var(--px));
+  min-height: calc(12px * var(--px));
+  border-style: solid;
+  border-width: calc(4px * var(--px));
+  border-image: url('/game/ui/pill.png') 4 fill / calc(4px * var(--px)) / 0 stretch;
+  padding: 0 calc(2px * var(--px));
+  color: #f3e9d2;
+  font-family: var(--px-font, inherit);
+  line-height: 1;
+  white-space: nowrap;
+}
+.px-pill--money { color: #ffd966; }
+/* монета слева «вылезает» на рамку плашки */
+.px-pill > .px-coin:first-child { margin-left: calc(-6px * var(--px)); }
+
+/* ---------- аватарка в круглой рамке ---------- */
+.px-avatar {
+  --frame: url('/game/ui/avatar-frame-player.png');
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: calc(32px * var(--px));
+  height: calc(32px * var(--px));
+}
+.px-avatar > img {
+  position: absolute;
+  top: calc(4px * var(--px));
+  left: calc(4px * var(--px));
+  width: calc(24px * var(--px));
+  height: calc(24px * var(--px));
+  border-radius: 50%;
+  object-fit: cover;
+  image-rendering: auto; /* фото и аватарки Telegram без лесенки */
+}
+.px-avatar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--frame) 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}
+.px-avatar--server { --frame: url('/game/ui/avatar-frame-server.png'); }
+
+/* ---------- монета M1frankt (4 кадра вращения) ---------- */
+.px-coin {
+  --coin: 16;
+  --coin-img: url('/game/ui/coin-16.png');
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+  width: calc(var(--coin) * 1px * var(--px));
+  height: calc(var(--coin) * 1px * var(--px));
+  background: var(--coin-img) 0 0 / calc(var(--coin) * 4px * var(--px)) 100% no-repeat;
+}
+.px-coin--24 { --coin: 24; --coin-img: url('/game/ui/coin-24.png'); }
+.px-coin--32 { --coin: 32; --coin-img: url('/game/ui/coin-32.png'); }
+.px-coin--spin { animation: px-coin-spin 0.8s steps(4) infinite; }
+@keyframes px-coin-spin {
+  to { background-position: calc(var(--coin) * -4px * var(--px)) 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .px-coin--spin { animation: none; }
+}
+
+/* ---------- иконки 16x16 ---------- */
+.px-icon {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+  width: calc(16px * var(--px));
+  height: calc(16px * var(--px));
+  background: var(--icon) 0 0 / 100% 100% no-repeat;
+}
+.px-icon--back { --icon: url('/game/ui/icon-back.png'); }
+.px-icon--close { --icon: url('/game/ui/icon-close.png'); }
+.px-icon--sound-on { --icon: url('/game/ui/icon-sound-on.png'); }
+.px-icon--sound-off { --icon: url('/game/ui/icon-sound-off.png'); }
+.px-icon--buy { --icon: url('/game/ui/icon-buy.png'); }
+.px-icon--sell { --icon: url('/game/ui/icon-sell.png'); }
+.px-icon--plant { --icon: url('/game/ui/icon-plant.png'); }
+.px-icon--harvest { --icon: url('/game/ui/icon-harvest.png'); }
+.px-icon--truck { --icon: url('/game/ui/icon-truck.png'); }
+.px-icon--clock { --icon: url('/game/ui/icon-clock.png'); }
+
+/* масштаб для всего блока: <div class="px-scale-3"> … */
+.px-scale-3 { --px: 3; }

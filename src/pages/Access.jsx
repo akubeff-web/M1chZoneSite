@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { KeyRound, Trash2 } from 'lucide-react';
 import { api } from '../api.js';
-import { Avatar, Button, MemberPicker, Tile, useAction } from '../components/ui.jsx';
+import { Avatar, Button, Empty, MemberPicker, Tile, useAction } from '../components/ui.jsx';
 
 const fmt = (iso) => new Date(iso).toLocaleDateString('ru-RU', { dateStyle: 'short' });
 
@@ -62,7 +62,9 @@ export default function Access({ gid, data, setData }) {
 
       <Tile span="s7" icon={KeyRound} title={`Есть доступ (${data.access.length})`}>
         {data.access.length === 0 ? (
-          <p className="faint">Пока никому. Участники с правом Manage Server заходят как менеджеры и без списка.</p>
+          <Empty icon={KeyRound} title="Список пуст">
+            Участники с правом Manage Server и без списка заходят как менеджеры. Добавляй сюда тех, у кого этого права нет, или кому нужен полный доступ.
+          </Empty>
         ) : (
           <div className="list">
             {data.access.map((a) => (

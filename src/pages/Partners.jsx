@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Check, Copy, ExternalLink, Handshake, Trash2, X } from 'lucide-react';
 import { api } from '../api.js';
-import { Button, Field, Modal, Tile, useAction, useToast } from '../components/ui.jsx';
+import { Button, Empty, Field, Modal, Tile, useAction, useToast } from '../components/ui.jsx';
 
 const STATUS = {
   submitted: { label: 'На рассмотрении', dot: 'warn' },
@@ -99,17 +99,18 @@ export default function Partners({ gid, data, setData }) {
 
   return (
     <div className="bento">
-      <Tile span="s12" icon={Handshake} title="Партнёры">
+      <Tile span="s12" icon={Handshake} title="Как это работает" aside={<span className="faint">на рассмотрении: {pending.length} · всего: {list.length}</span>}>
         <p className="muted">
           Заявки приходят из тикетов: игрок нажимает «Стать партнёром», бот отправляет ему личную ссылку на сайт, и
           заявка заполняется там. Одобренный партнёр получает роль и публичную страницу по этой же ссылке.
         </p>
-        <span className="faint">На рассмотрении: {pending.length} · всего: {list.length}</span>
       </Tile>
 
       {list.length === 0 && (
         <Tile span="s12">
-          <p className="faint">Пока ни одной заявки.</p>
+          <Empty icon={Handshake} title="Заявок пока нет">
+            Первая появится, когда кто-то нажмёт «Стать партнёром» в тикете и заполнит форму по ссылке от бота.
+          </Empty>
         </Tile>
       )}
       {[...pending, ...rest].map((p) => (

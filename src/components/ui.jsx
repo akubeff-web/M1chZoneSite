@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Check, CircleAlert, Loader, X } from 'lucide-react';
+import { Check, CircleAlert, Loader, RotateCw, X } from 'lucide-react';
 
 export { Avatar, MemberPicker, MultiPick, Select } from './Dropdown.jsx';
 
@@ -49,18 +49,24 @@ export function Field({ label, children }) {
   );
 }
 
-export function Tile({ icon: Icon, title, span = '', className = '', children, onSave, dirty, saving }) {
+export function Tile({ icon: Icon, title, aside, span = '', className = '', children, onSave, dirty, saving }) {
   return (
     <section className={`tile ${span} ${className}`}>
       {title && (
         <div className="tile-head">
-          {Icon && <Icon className="icon" size={18} />}
+          {Icon && (
+            <span className="ico">
+              <Icon className="icon" size={16} />
+            </span>
+          )}
           <h3>{title}</h3>
+          {aside}
         </div>
       )}
       {children}
       {onSave && (
         <div className="tile-foot">
+          {dirty && <span className="faint" style={{ marginRight: 'auto', alignSelf: 'center' }}>Есть несохранённые изменения</span>}
           <Button variant="primary" size="sm" icon={Check} busy={saving} disabled={!dirty} onClick={onSave}>
             Сохранить
           </Button>
@@ -120,7 +126,7 @@ export function ToastProvider({ children }) {
   const push = useCallback((text, kind = 'ok') => {
     const id = crypto.randomUUID();
     setItems((s) => [...s, { id, text, kind }]);
-    setTimeout(() => setItems((s) => s.filter((t) => t.id !== id)), 4000);
+    setTimeout(() => setItems((s) => s.filter((t) => t.id !== id)), kind === 'error' ? 6000 : 3500);
   }, []);
   const value = useMemo(() => push, [push]);
   return (
@@ -169,4 +175,76 @@ export function useAction() {
     [toast],
   );
   return [busy, run];
+}
+
+export function Empty({ icon: Icon, title, children, action }) {
+  return (
+    <div className="pusto">
+      {Icon && (
+        <span className="pusto-ico">
+          <Icon className="icon" size={22} />
+        </span>
+      )}
+      {title && <h3>{title}</h3>}
+      {children && <p>{children}</p>}
+      {action}
+    </div>
+  );
+}
+
+export function SectionHead({ title, children, aside }) {
+  return (
+    <div className="sechead">
+      <div>
+        <h1>{title}</h1>
+        {children && <p>{children}</p>}
+      </div>
+      {aside}
+    </div>
+  );
+}
+
+export function ErrorState({ title = 'Не получилось загрузить', text, onRetry, children }) {
+  return (
+    <div className="oshibka">
+      <span className="pusto-ico">
+        <CircleAlert className="icon" size={22} />
+      </span>
+      <h2>{title}</h2>
+      {text && <p>{text}</p>}
+      <div className="row wrap">
+        {onRetry && (
+          <Button icon={RotateCw} onClick={onRetry}>
+            Повторить
+          </Button>
+        )}
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function LoadFailed({ text, onRetry }) {
+  return (
+    <Empty icon={CircleAlert} title="Не загрузилось" action={onRetry && <Button size="sm" icon={RotateCw} onClick={onRetry}>Повторить</Button>}>
+      {text}
+    </Empty>
+  );
+}
+
+export function useLoad(load, deps) {
+  const [state, setState] = useState({ data: null, error: null });
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    setState((s) => ({ data: s.data, error: null }));
+    load()
+      .then((data) => alive && setState({ data, error: null }))
+      .catch((e) => alive && setState({ data: null, error: e.message || 'Ошибка запроса' }));
+    return () => {
+      alive = false;
+    };
+  }, [...deps, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  const retry = useCallback(() => setTick((t) => t + 1), []);
+  return { ...state, retry };
 }
