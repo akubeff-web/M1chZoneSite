@@ -9,6 +9,7 @@ import Profile, { GAME_OPEN, GameSoon } from './pages/Profile.jsx';
 import Guild from './pages/Guild.jsx';
 import PartnerPage from './pages/PartnerPage.jsx';
 import Game from './pages/Game.jsx';
+import Casino from './pages/casino/Casino.jsx';
 
 // Красивые ссылки партнёров: /p/AbC12xYz. GitHub Pages отдаёт для них 404.html, это копия index.html.
 const PARTNER_PATH = /^\/p\/([A-Za-z0-9]{6,16})\/?$/;
@@ -84,6 +85,7 @@ export default function App() {
   else if (me === null) page = <Login />;
   else if (inGame) page = <Game />;
   else if (route[0] === 'game') page = <GameSoon />;
+  else if (route[0] === 'casino') page = <Casino me={me} />;
   else if (route[0] === 'admin' && me.admin) page = <Guild gid={me.guild.id} section={route[1] ?? 'overview'} />;
   else if (route.length)
     page = (

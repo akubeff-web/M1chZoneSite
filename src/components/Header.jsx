@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { LogOut, Moon, Sun } from 'lucide-react';
+import { Dices, LogOut, Moon, Sun } from 'lucide-react';
 import { Avatar, Button } from './ui.jsx';
 
 const ON_AT = 12;
@@ -66,6 +66,10 @@ export default function Header({ user, onLogout }) {
         />
         {user && (
           <>
+            <a className="btn ghost header-casino" href="#/casino" aria-label="Казино">
+              <Dices className="icon" size={16} />
+              <span>Казино</span>
+            </a>
             <a className="userchip" href="#/" title="Мой профиль">
               <Avatar src={user.avatar} name={user.name} size={28} />
               <span className="ellipsis">{user.name}</span>

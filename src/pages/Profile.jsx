@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarDays, Coins, Gamepad2, Hourglass, Settings, ShieldAlert, Sparkles, Trophy, Users } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Coins, Dices, Gamepad2, Hourglass, Settings, ShieldAlert, Sparkles, Trophy, Users } from 'lucide-react';
 import { api } from '../api.js';
 import { Avatar, Empty, ErrorState, LoadFailed, Tile, useLoad } from '../components/ui.jsx';
 
@@ -151,7 +151,15 @@ export default function Profile({ me }) {
           )}
         </Tile>
 
-        <Tile span="s8" icon={CalendarDays} title="Активность">
+        <Tile span="s4" icon={Dices} title="Казино">
+          <span className="faint">Слоты, рулетка, краш, мины, блэкджек, кости и монетка на мичи.</span>
+          <a className="btn primary" href="#/casino">
+            <Dices className="icon" size={16} />
+            Играть
+          </a>
+        </Tile>
+
+        <Tile span="s4" icon={CalendarDays} title="Активность">
           <div className="list">
             <div className="list-item">
               <span className="faint grow">Серия ежедневной награды</span>
